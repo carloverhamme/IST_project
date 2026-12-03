@@ -11,7 +11,7 @@ define Lg 73
 define Ls 15
 define spacer_w 15
 define spacer_h 50
-define t_ild 120
+define t_ild spawer_w
 define t_hfo2 3.0
 define t_w_gate 60
 
@@ -288,7 +288,7 @@ struct tdr= n@node@_NMOS_sd_rta ; # Final RTA
 deposit material = {Oxide} type= isotropic time= 1 rate= [expr {$t_ild * 1e-3}]
 struct tdr= n@node@_NMOS_ild_dep
 
-etch material= {Oxide} type= cmp coord= 0.0
+etch material= {Oxide} type= cmp coord= -0.05144
 struct tdr= n@node@_NMOS_ild_cmp
 
 
