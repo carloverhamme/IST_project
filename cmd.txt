@@ -12,31 +12,42 @@ define Ls 15
 define spacer_w 15
 define spacer_h 50
 
+# for half-structure (y = 0 to 0.15 um)
+set y_gate_edge   [expr {($Lg / 2.0) * 1e-3}]                  ;# 0.0365 um
+set y_spacer_edge [expr {(($Lg / 2.0) + $spacer_w) * 1e-3}]    ;# 0.0515 um
+set y_max         [expr {$tw * 1e-3}]                          ;# 0.1500 um
+set x_tsi         [expr {$Tsi * 1e-3}]                         ;# 0.0120 um
+
 # ---------------------------------------------------------
 # 1. Define All Grid Lines (Continuous Geometry Setup)
 # ---------------------------------------------------------
 
 # Si Channel / Top Layer
-line x location= 0.0             spacing= 2.0<nm>  tag= SiChTop        
-line x location= 4.0<nm>         spacing= 3.0<nm>                    
-line x location= 8<nm>           spacing= 3.0<nm>                                       
-line x location= $Tsi<nm>        spacing= 2.5<nm>  tag= SiChBot     
+line x location= 0.0             spacing= 1.5<nm>  tag= SiChTop
+line x location= 6.0<nm>         spacing= 1.5<nm>
+line x location= $Tsi<nm>        spacing= 1.5<nm>  tag= SiChBot
 
 # Tbox Layer
-line x location= [expr {$Tsi + 5}]<nm>     spacing= 5<nm>                    
-line x location= [expr {$Tsi + 15}]<nm>    spacing= 10<nm>                                            
-line x location= [expr {$Tsi + $Tbox}]<nm> spacing= 10<nm>  tag= TboxBOTTOM     
+line x location= [expr {$Tsi + 5}]<nm>      spacing= 2.5<nm>
+line x location= [expr {$Tsi + 20}]<nm>     spacing= 5.0<nm>
+line x location= [expr {$Tsi + $Tbox}]<nm>  spacing= 8.0<nm>  tag= TboxBOTTOM
 
 # Substrate Layer
-line x location= [expr {$Tsi + $Tbox + 10.0}]<nm> spacing= 6.0<nm>                    
-line x location= [expr {$Tsi + $Tbox + 30}]<nm>   spacing= 10.0<nm>                      
-line x location= [expr {$Tsi + $Tbox + 55}]<nm>   spacing= 0.025<um>                       
-line x location= [expr {$Tsi + $Tbox + 155}]<nm>  spacing= 0.1<um>                       
-line x location= [expr {$Tsi + $Tbox + 400}]<nm>  spacing= 0.2<um>  tag= SiBottom     
+line x location= [expr {$Tsi + $Tbox + 10}]<nm>   spacing= 6.0<nm>
+line x location= [expr {$Tsi + $Tbox + 30}]<nm>   spacing= 10.0<nm>
+line x location= [expr {$Tsi + $Tbox + 70}]<nm>   spacing= 20.0<nm>
+line x location= [expr {$Tsi + $Tbox + 150}]<nm>  spacing= 40.0<nm>
+line x location= [expr {$Tsi + $Tbox + 270}]<nm>  spacing= 80.0<nm>
+line x location= [expr {$Tsi + $Tbox + 400}]<nm>  spacing= 120.0<nm> tag= SiBottom
 
-# Lateral (Y) Lines
-line y location= 0.0             spacing= 15<nm>   tag= Mid         
-line y location= $tw<nm>        spacing= 15<nm>   tag= Right
+
+
+
+line y location= 0.0                            spacing= 5.0<nm>   tag= Mid
+line y location= [expr {$Lg / 2.0}]<nm>         spacing= 2.5<nm>
+line y location= [expr {$Lg / 2.0 + $spacer_w}]<nm> spacing= 3.0<nm>
+line y location= [expr {$Lg / 2.0 + $spacer_w + 25}]<nm> spacing= 8.0<nm>
+line y location= $tw<nm>                        spacing= 15.0<nm>  tag= Right
 
 # ---------------------------------------------------------
 # 2. Define Regions
@@ -47,14 +58,14 @@ region Oxide   xlo= SiChBot   xhi= TboxBOTTOM ylo= Mid yhi= Right
 region Silicon xlo= TboxBOTTOM xhi= SiBottom  ylo= Mid yhi= Right
 
 # ---------------------------------------------------------
-# 3. Initialize, Calibrate, and Save Structure (Once at End)
+# 3. Initialize & Calibrate (Lightly Doped P-Type FD-SOI)
 # ---------------------------------------------------------
 
-init concentration= 1.0e+15<cm-3> field= Phosphorus !DelayFullD
+init concentration= 1.0e+15<cm-3> field= Boron !DelayFullD
 
 AdvancedCalibration
 
-struct tdr=n@node@_NMOS_complete
+struct tdr= n@node@_NMOS_init
 
 
 
@@ -66,34 +77,28 @@ struct tdr=n@node@_NMOS_complete
 
 
 
+# -----------------------------------------------------
+# 4. p-well, anti-punchthrough & Vt adjustment implants
+# -----------------------------------------------------
 
-# p-well, anti-punchthrough & Vt adjustment implants
-# --------------------------------------------------
 
+implant Boron dose= 2.0e12<cm-2> energy= 1.5<keV> tilt= 0 rotation= 0
+SetPlxList {BTotal}
+WritePlx n@node@_NMOS_vt_implant.plx y=0.0 Silicon
+struct tdr= n@node@_NMOS_vt_implant
 
-implant  Boron  dose= 8.0e12<cm-2>  energy= 2<keV> tilt= 0 rotation= 0  
-SetPlxList   {BTotal}
-WritePlx n@node@_NMOS_pwell1.plx  y=0.0 Silicon
-struct tdr=n@node@_NMOS_pwell1; 
-
-implant  Boron  dose= 2.0e12<cm-2>  energy= 1<keV> tilt= 0 rotation= 0  
-SetPlxList   {BTotal}
-WritePlx n@node@_NMOS_pwell2.plx  y=0.0 Silicon
-struct tdr=n@node@_NMOS_pwell2;
-
-diffuse temperature= 950<C> time= 1<s>   
-SetPlxList   {BTotal}
-WritePlx n@node@_NMOS_substrate1.plx  y=0.0 Silicon
-struct tdr=n@node@_NMOS_substrate1; #substrate with pwell
+diffuse temperature= 950<C> time= 1<s>
+SetPlxList {BTotal}
+WritePlx n@node@_NMOS_substrate.plx y=0.0 Silicon
+struct tdr= n@node@_NMOS_substrate
 
 
 
 
 
-
-
-# Global Mesh settings for automatic meshing in newly generated layers
-# --------------------------------------------------------------------
+# -----------------------------------------------------------------------
+# 5. Global Mesh settings for automatic meshing in newly generated layers
+# -----------------------------------------------------------------------
 
 grid set.min.normal.size= 1<nm> set.normal.growth.ratio.2d= 1.5
 mgoals accuracy= 1e-5
@@ -105,44 +110,36 @@ mgoals accuracy= 1e-5
 
 
 
-# Gate oxidation
-# --------------
-
-diffuse temperature= 850<C> time= 2.0<min> O2
-
-struct tdr=n@node@_NMOS_oxide; #substrate with oxide
 
 
+# -----------------
+# 6. Gate oxidation
+# -----------------
+
+diffuse temperature= 850<C> time= 2.5<min> O2
+struct tdr=n@node@_NMOS_oxide ; #substrate with oxide
 
 
 
-# Poly gate deposition
-# --------------------
+
+# ---------------------------------------------------
+# 7. Dummy PolySilicon gate deposition & pattern/etch
+# ---------------------------------------------------
 
 deposit material= {PolySilicon} type= anisotropic time= 1 rate= {0.05}
+struct tdr= n@node@_NMOS_poly_dep
 
 
-# Poly gate pattern/etch
-# ----------------------
+mask name= gate_mask left= -1 right= [expr {$Lg/2.0}]<nm>
+etch material= {PolySilicon} type= anisotropic time= 1 rate= {0.2} mask= gate_mask
+struct tdr= n@node@_NMOS_poly_etch
 
-mask name= gate_mask left=-1 right= [expr {$Lg/2}]<nm>
-
-etch material= {PolySilicon} type= anisotropic time= 1 rate= {0.2} \
-  mask= gate_mask
-
-struct tdr= n@node@_NMOS1;
-
-etch material= {Oxide}       type= anisotropic time= 1 rate= {0.03}
-
-struct tdr= n@node@_NMOS2; # PolyGate
+etch material= {Oxide} type= anisotropic time= 1 rate= {0.03}
+struct tdr= n@node@_NMOS_ox_etch
 
 
-# Poly reoxidation
-# ----------------
-
-diffuse temperature= 900<C> time= 1.0<min>  O2 
-
-struct tdr= n@node@_NMOS3 ; # Poly Reox
+diffuse temperature= 900<C> time= 1.0<min> O2
+struct tdr= n@node@_NMOS_poly_reox ;  # Poly Reox
 
 
 
@@ -159,31 +156,31 @@ struct tdr= n@node@_NMOS3 ; # Poly Reox
 
 
 
+# -------------------
+# 8. LDD implantation
+# -------------------
 
-# LDD implantation
-# ----------------
+
 #Lg=0.073
 #Lg/4 = 0.01825
 #3Lg/4=0.05475
 #Ls==0.012
 
-refinebox Silicon min= {0.0  0.01875} max= {0.012 0.05475} xrefine= {0.003 0.005} \
-                                                  yrefine= {0.003 0.005} add
+refinebox Silicon min= [list 0.0 0.0] \
+                  max= [list $x_tsi [expr {$y_spacer_edge + 0.005}]] \
+                  xrefine= {0.0015 0.0015} \
+                  yrefine= {0.002 0.002} add
 grid remesh
-
-
-
-implant Arsenic dose= 2e13<cm-2> energy= 1<keV> tilt= 0 rotation= 0
-
-struct tdr= n@node@_NMOS4 ; # LDD Implant
-
-diffuse temperature= 950<C> time= 1<s> ; # Quick activation
-
-struct tdr= n@node@_NMOS5 ; # LDD Diffuse
+struct tdr= n@node@_NMOS_mesh_ldd ; # New Mesh
 
 
 
 
+implant Arsenic dose= 8.0e13<cm-2> energy= 1.0<keV> tilt= 0 rotation= 0
+struct tdr= n@node@_NMOS_ldd_imp ; # LDD Implant
+
+diffuse temperature= 950<C> time= 1<s>
+struct tdr= n@node@_NMOS_ldd_diff ; # LDD Diffuse
 
 
 
@@ -192,37 +189,28 @@ struct tdr= n@node@_NMOS5 ; # LDD Diffuse
 
 
 
-# Halo implantation: Quad HALO implants
-# -------------------------------------
 
-implant Boron dose= 1e12<cm-2> energy= 1<keV> tilt= 30<degree> \
-rotation= 0
 
-struct tdr= n@node@_NMOS6 ; # Halo 1
 
-implant Boron dose= 1e12<cm-2> energy= 1<keV> tilt= 30<degree> \
-rotation= 90<degree>
+# ----------------------------------------
+# 9. Halo implantation: Quad HALO implants
+# ----------------------------------------
 
-struct tdr= n@node@_NMOS7 ; # Halo 2
-
-implant Boron dose= 1e12<cm-2> energy= 1<keV> tilt= 30<degree> \
-rotation= 180<degree>
-
-struct tdr= n@node@_NMOS8 ; # Halo 3
-
-implant Boron dose= 1e12<cm-2> energy= 1<keV> tilt= 30<degree> \
-rotation= 270<degree>
-
-struct tdr= n@node@_NMOS9 ; # Halo 4
+implant Boron dose= 2.5e11<cm-2> energy= 1.0<keV> tilt= 30<degree> rotation= 0
+struct tdr= n@node@_NMOS_halo_imp1 ; # Halo 1
+implant Boron dose= 2.5e11<cm-2> energy= 1.0<keV> tilt= 30<degree> rotation= 90<degree>
+struct tdr= n@node@_NMOS_halo_imp2 ; # Halo 2
+implant Boron dose= 2.5e11<cm-2> energy= 1.0<keV> tilt= 30<degree> rotation= 180<degree>
+struct tdr= n@node@_NMOS_halo_imp3 ; # Halo 3
+implant Boron dose= 2.5e11<cm-2> energy= 1.0<keV> tilt= 30<degree> rotation= 270<degree>
+struct tdr= n@node@_NMOS_halo_imp4 ; # Halo 4
 
 
 # RTA of LDD/HALO implants
 # ------------------------
 
-diffuse temperature= 950<C> time= 5.0<s>
-
-struct tdr= n@node@_NMOS10 ; # Halo RTA
-
+diffuse temperature= 950<C> time= 3.0<s>
+struct tdr= n@node@_NMOS_halo_rta ; # HALO RTA
 
 
 
@@ -242,22 +230,19 @@ struct tdr= n@node@_NMOS10 ; # Halo RTA
 
 
 
-# Nitride spacer
-# --------------
+# ------------------
+# 10. Nitride spacer
+# ------------------
 
 deposit material= {Nitride} type= isotropic  time= 1 rate= {0.015}
-
-struct tdr= n@node@_NMOS11 ; # Spacer deposition
+struct tdr= n@node@_NMOS_spacer_dep ; # Spacer deposition
 
 etch    material= {Nitride} type= anisotropic time = 1 rate= {0.018} \
 				isotropic.overetch= 0.005
-
-struct tdr= n@node@_NMOS12 ; # Spacer etch				
+struct tdr= n@node@_NMOS_spacer_etch ; # Spacer etch				
 				
 etch    material= {Oxide}   type= anisotropic time= 1 rate= {0.004} 
-
-struct tdr= n@node@_NMOS13 ; # Spacer oxide removal
-
+struct tdr= n@node@_NMOS_spacer_ox_etch ; # Spacer oxide removal
 
 
 
@@ -266,30 +251,25 @@ struct tdr= n@node@_NMOS13 ; # Spacer oxide removal
 
 
 
-# N+ implantation
-# ---------------
+# -------------------
+# 11. N+ implantation
+# -------------------
 
-refinebox Silicon min= {0 0.05475} max= {0.012 0.15} xrefine= {0.003 0.005} \
-                                                  yrefine= {0.002 0.005 0.01} add
+refinebox Silicon min= [list 0.0 [expr {$y_spacer_edge - 0.005}]] \
+                  max= [list $x_tsi $y_max] \
+                  xrefine= {0.0015 0.002} \
+                  yrefine= {0.002 0.004 0.008} add
 grid remesh
+struct tdr= n@node@_NMOS_mesh_sd ; #N+ implantation
 
-struct tdr= n@node@_NMOS13_bis ; #N+ implantation
 
-# ---------------------------------------------------------#
 implant Arsenic dose= 5e15<cm-2> energy= 1.25<keV> \
         tilt= 7<degree> rotation= -90<degree> 
+struct tdr= n@node@_NMOS_sd_imp ; # N+ implantation
 
-struct tdr= n@node@_NMOS14 ; # N+ implantation
-
-
-
-# Final RTA
-# ---------------------------
 
 diffuse temperature= 950<C> time= 1.0<s> 
-
-struct tdr= n@node@_NMOS15 ; # Final RTA
-
+struct tdr= n@node@_NMOS_sd_rta ; # Final RTA
 
 
 
@@ -297,38 +277,57 @@ struct tdr= n@node@_NMOS15 ; # Final RTA
 
 
 
-# ILD deposition
-deposit material = {Oxide} type= isotropic time= 1 rate= {0.15}
-struct tdr= n@node@_NMOS16 ;
-etch material = {Oxide} type=cmp coord=0
-struct tdr= n@node@_NMOS17 ;
+# ------------------
+# 12. ILD deposition
+# ------------------
 
 
-etch material= {Polysilicon} type= isotropic time= 1 rate= {0.15} 
+deposit material = {Oxide} type= isotropic time= 1 rate= [expr {$t_ild * 1e-3}]
+struct tdr= n@node@_NMOS_ild_dep
 
-struct tdr= n@node@_NMOS18 ;
+etch material= {Oxide} type= cmp coord= 0.0
+struct tdr= n@node@_NMOS_ild_cmp
+
+
+etch material= {PolySilicon} type= isotropic time= 1 rate= 0.2
+struct tdr= n@node@_NMOS_dummy_poly_removed
 
 
 
 exit;
+
+
+# -------------------------------- END PROJECT SLOT 2 -----------------------------------
+
+
+
+
+
+
+
+
+
+
+
+
 # Contacts
 # --------
 
 deposit material= {Aluminum} type= isotropic time= 1 rate= {0.03}
 
-struct tdr= n@node@_NMOS16 ; # Aluminium deposition
+struct tdr= n@node@_NMOS19 ; # Aluminium deposition
 
 mask name= contacts_mask left= 0.2<um> right= 1.0<um>
 etch material= {Aluminum} type= anisotropic time= 1 rate= {0.25} \
      mask= contacts_mask
      
-struct tdr= n@node@_NMOS17 ; # Aluminium etching 1   
+struct tdr= n@node@_NMOS18 ; # Aluminium etching 1   
 
 mask name= gate_mask2 left=-1 right= 80<nm> negative
 deposit material= {Aluminum} type= anisotropic time= 1 rate= {0.03} \
      mask= gate_mask2 
 
-struct tdr= n@node@_NMOS18 ; # Gate contact creation
+struct tdr= n@node@_NMOS20 ; # Gate contact creation
 
 
 
@@ -358,7 +357,7 @@ transform reflect left
 # save final structure:
 #  - 1D cross sections
 
-struct tdr= n@node@_NMOS20 ; # Final
+struct tdr= n@node@_NMOS21 ; # Final
 
 SetPlxList   {BTotal NetActive}
 WritePlx n@node@_NMOS_channel.plx  y=0.0 Silicon
@@ -385,4 +384,4 @@ struct tdr= n@node@_presimulation
 
 
 
-exit
+exit;
