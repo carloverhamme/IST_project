@@ -11,7 +11,7 @@ define Lg 73
 define Ls 15
 define spacer_w 15
 define spacer_h 50
-define t_ild spawer_w
+define t_ild 200
 define t_hfo2 3.0
 define t_w_gate 60
 
