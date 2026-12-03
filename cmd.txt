@@ -11,6 +11,9 @@ define Lg 73
 define Ls 15
 define spacer_w 15
 define spacer_h 50
+define t_ild 120
+define t_hfo2 3.0
+define t_w_gate 60
 
 # for half-structure (y = 0 to 0.15 um)
 set y_gate_edge   [expr {($Lg / 2.0) * 1e-3}]                  ;# 0.0365 um
